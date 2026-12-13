@@ -1,0 +1,12 @@
+services:
+  notifier:
+    build: .
+    image: mto-notifier
+    env_file: .env
+    volumes:
+      - mto-data:/data
+    # One-shot: runs a single check and exits. Trigger it from cron.
+    restart: "no"
+
+volumes:
+  mto-data:
