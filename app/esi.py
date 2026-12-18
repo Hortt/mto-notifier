@@ -1,6 +1,10 @@
+import logging
+
 import requests
 
 from app.models import Operation
+
+log = logging.getLogger(__name__)
 
 ESI_BASE = "https://esi.evetech.net"
 REQUEST_TIMEOUT_SECONDS = 15
@@ -21,7 +25,9 @@ class Esi:
         if response.status_code == 404:
             return []
         response.raise_for_status()
-        return [str(op["id"]) for op in response.json().get("operations", [])]
+        operations = response.json().get("operations", [])
+        log.debug("ESI operations of character %s: %s", char_id, operations)
+        return [str(op["id"]) for op in operations]
 
     def operation(self, token: str, char_id: int, op_id: str) -> Operation | None:
         response = self._get(
@@ -29,10 +35,12 @@ class Esi:
         )
         if response.status_code != 200:
             return None
-        return self._parse_operation(char_id, op_id, response.json())
+        details = response.json()
+        log.debug("ESI details of MTO %s: %s", op_id, details)
+        return self._parse_operation(char_id, op_id, details)
 
     def _get(self, path: str, token: str) -> requests.Response:
-        return requests.get(
+        response = requests.get(
             f"{ESI_BASE}{path}",
             headers={
                 "Authorization": f"Bearer {token}",
@@ -40,13 +48,11 @@ class Esi:
             },
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
+        log.debug("ESI GET %s -> HTTP %s", path, response.status_code)
+        return response
 
     @staticmethod
     def _parse_operation(char_id: int, op_id: str, details: dict) -> Operation:
         dungeon_type_id = details.get("dungeon_type_id")
-        return Operation(
-            char_id=char_id,
-            op_id=op_id,
-            type_name=MTO_TYPES.get(dungeon_type_id, f"Unknown MTO (ID: {dungeon_type_id})"),
-            state=details.get("state", "unknown"),
-        )
+        type_name = MTO_TYPES.get(dungeon_type_id, f"Unknown MTO (ID: {dungeon_type_id})")
+        return Operation(char_id=char_id, op_id=op_id, type_name=type_name, state=details.get("state", "unknown"))

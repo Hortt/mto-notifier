@@ -1,4 +1,5 @@
 import logging
+import re
 
 from app.db import Store
 from app.models import Character
@@ -7,6 +8,17 @@ from app.neucore import Neucore, NeucoreAccessError
 log = logging.getLogger(__name__)
 
 STATUS_ACTIVE = "Active"
+
+# Slack member IDs: "U" (or "W" for enterprise grid) followed by uppercase letters/digits.
+SLACK_ID_PATTERN = re.compile(r"\b[UW][A-Z0-9]{8,}\b")
+
+
+def extract_slack_id(raw_value: str | None) -> str | None:
+    """Neucore's Slack plugin stores the ID with a prefix, e.g. "ID U0AQ43CDU4A"."""
+    if not raw_value:
+        return None
+    match = SLACK_ID_PATTERN.search(str(raw_value))
+    return match.group(0) if match else None
 
 
 class SlackIdSync:
@@ -46,7 +58,7 @@ class SlackIdSync:
                 continue
             if account.get("status") != STATUS_ACTIVE:
                 continue
-            value = account.get(self._id_field)
-            if value:
-                return str(value)
+            slack_id = extract_slack_id(account.get(self._id_field))
+            if slack_id:
+                return slack_id
         return None

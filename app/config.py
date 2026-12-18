@@ -63,6 +63,6 @@ class SlackSyncSettings:
             neucore_api_url=os.environ.get("NEUCORE_API_URL", DEFAULT_NEUCORE_API_URL),
             neucore_app_token=_require("NEUCORE_APP_TOKEN"),
             sig_id=_require("SIG_ID"),
-            service_name=_require("SLACK_SERVICE_NAME"),
+            service_name=os.environ.get("SLACK_SERVICE_NAME") or "Slack",
             id_field=os.environ.get("SLACK_ID_FIELD", "username"),
         )

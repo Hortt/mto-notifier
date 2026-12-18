@@ -8,12 +8,6 @@ class Character:
     char_id: int
     slack_id: str | None = None
 
-    @property
-    def mention(self) -> str:
-        if self.slack_id:
-            return f"<@{self.slack_id}>"
-        return f"Character {self.char_id}"
-
 
 @dataclass(frozen=True)
 class Operation:
@@ -31,4 +25,5 @@ class Operation:
 class Announcement:
     char_id: int
     op_id: str
-    text: str
+    slack_id: str
+    type_name: str
